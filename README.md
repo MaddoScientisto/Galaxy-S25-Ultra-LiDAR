@@ -41,6 +41,8 @@ Scanning can be finished at any coverage percentage. The viewer opens immediatel
 
 Requirements: Windows, JDK 17, Android SDK Platform 35, Build-Tools 35.0.0, and Platform-Tools.
 
+To create a branch prerelease, manually run **Build Galaxy LiDAR APK** in GitHub Actions and select the desired branch. The workflow builds a debug-signed APK and creates a GitHub prerelease with a branch- and run-specific tag. These builds are for testing; the runner's debug signing key may differ between runs, so a later APK may not update an earlier installation.
+
 Download the model:
 
 ```powershell

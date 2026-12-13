@@ -3,6 +3,9 @@ name: Build Galaxy LiDAR APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -10,6 +13,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+      with:
+        persist-credentials: false
 
     - name: Set up JDK 17
       uses: actions/setup-java@v4
@@ -38,3 +43,24 @@ jobs:
       with:
         name: Galaxy-LiDAR-APK
         path: build/outputs/apk/debug/*.apk
+
+    - name: Publish branch prerelease
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $branch = $env:GITHUB_REF_NAME -replace '[^A-Za-z0-9._-]', '-'
+        if ($branch.Length -gt 100) { $branch = $branch.Substring(0, 100) }
+        $tag = "branch-$branch-run-$env:GITHUB_RUN_NUMBER-attempt-$env:GITHUB_RUN_ATTEMPT"
+        $apkFiles = @(Get-ChildItem -Path 'build/outputs/apk/debug' -Filter '*.apk' -File)
+        if ($apkFiles.Count -ne 1) { throw "Expected one debug APK, found $($apkFiles.Count)." }
+        $asset = Join-Path $env:RUNNER_TEMP 'Galaxy-LiDAR-debug-signed.apk'
+        Copy-Item -LiteralPath $apkFiles[0].FullName -Destination $asset
+        $title = "Galaxy LiDAR prerelease: $($env:GITHUB_REF_NAME) (run $($env:GITHUB_RUN_NUMBER))"
+        $notes = "Debug-signed APK built from branch $($env:GITHUB_REF_NAME) at commit $($env:GITHUB_SHA). Test builds only; the runner's debug key may differ between runs."
+        gh release create $tag $asset `
+          --repo $env:GITHUB_REPOSITORY `
+          --target $env:GITHUB_SHA `
+          --prerelease `
+          --title $title `
+          --notes $notes
