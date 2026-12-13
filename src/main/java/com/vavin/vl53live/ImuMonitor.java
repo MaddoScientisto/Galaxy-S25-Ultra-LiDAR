@@ -140,7 +140,7 @@ final class ImuMonitor implements SensorEventListener {
         return x == null || y == null ? Float.NaN: PoseGate.angle(x, y);
     }
     String summary() {
-        return String.format(java.util.Locale.US, "IMU гир/лин/акс %.0f/%.0f/%.0f Гц • %.1f°/с • %.2f м/с²", gyroHz, accelHz,
+        return String.format(java.util.Locale.US, "IMU gyro/linear/accel %.0f/%.0f/%.0f Hz • %.1f°/s • %.2f m/s²", gyroHz, accelHz,
             rawHz, angular, linear);
     }
 }

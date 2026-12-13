@@ -23,24 +23,24 @@ public final class MenuActivity extends Activity {
         title.setTextColor(0xffeeeeee);
         root.addView(title);
         TextView prompt = new TextView(this);
-        prompt.setText("Выберите режим сканирования");
+        prompt.setText("Choose a scanning mode");
         prompt.setTextColor(0xffbbbbbb);
         prompt.setTextSize(15);
         prompt.setPadding(0, dp(8), 0, dp(24));
         root.addView(prompt);
         Button normal = new Button(this);
         normal.setAllCaps(false);
-        normal.setText("Обычное сканирование");
+        normal.setText("Standard scanning");
         root.addView(normal, new LinearLayout.LayoutParams(-1, dp(56)));
         CheckBox assist = new CheckBox(this);
         assist.setId(0x10010001);
-        assist.setText("Использовать нейросеть для помощи LiDAR");
+        assist.setText("Use neural network to assist LiDAR");
         assist.setTextColor(0xffeeeeee);
         assist.setChecked(false);
         root.addView(assist, new LinearLayout.LayoutParams(-1, -2));
         CheckBox legacy=new CheckBox(this);
         legacy.setId(0x10010002);
-        legacy.setText("Прежняя модель геометрии ToF (для сравнения)");
+        legacy.setText("Legacy ToF geometry model (for comparison)");
         legacy.setTextColor(0xffeeeeee);
         legacy.setChecked(false);
         root.addView(legacy,new LinearLayout.LayoutParams(-1,-2));
@@ -51,7 +51,7 @@ public final class MenuActivity extends Activity {
             startActivity(intent);
         });
         Button surface=new Button(this);
-        surface.setAllCaps(false);surface.setText("Поверхностное сканирование (эксперимент)");
+        surface.setAllCaps(false);surface.setText("Surface scanning (experimental)");
         surface.setOnClickListener(v->{
             Intent intent=new Intent(this,MainActivity.class);
             intent.putExtra(MainActivity.EXTRA_SURFACE_ATLAS,true);
@@ -62,15 +62,15 @@ public final class MenuActivity extends Activity {
         root.addView(surface,new LinearLayout.LayoutParams(-1,dp(64)));
         Button macro = new Button(this);
         macro.setAllCaps(false);
-        macro.setText("Макросканирование");
+        macro.setText("Macro scanning");
         macro.setEnabled(false);
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(56));
         mp.topMargin = dp(20);
         root.addView(macro,mp);
         Button settings=new Button(this);
-        settings.setAllCaps(false);settings.setText("Настройки");
-        settings.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Настройки")
-            .setItems(new String[]{"Смещение камеры относительно сенсора"},(d,i)->CalibrationSettings.show(this)).show());
+        settings.setAllCaps(false);settings.setText("Settings");
+        settings.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Settings")
+            .setItems(new String[]{"Camera-to-sensor offset"},(d,i)->CalibrationSettings.show(this)).show());
         root.addView(settings,new LinearLayout.LayoutParams(-1,dp(52)));
         setContentView(root);
     }

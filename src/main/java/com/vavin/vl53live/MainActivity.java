@@ -36,7 +36,7 @@ public final class MainActivity extends Activity {
     static final String EXTRA_SURFACE_ATLAS="surface_atlas";
     private boolean neuralAssist,surfaceAtlasMode;
     private TextView neuralLabel;
-    private volatile String neuralState = "Нейросеть: после завершения скана";
+    private volatile String neuralState = "Neural network: runs after scanning";
     private final CaptureResult.Key< int[]> infoKey = new CaptureResult.Key<> ("samsung.android.control.dofMultiInfo", int[].class);
     private final CaptureResult.Key< int[]> dataKey = new CaptureResult.Key<> ("samsung.android.control.dofMultiData", int[].class);
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
     private volatile int generation, scanId, far = DepthQuality.DEFAULT_FAR;
     private static final int NEAR = DepthQuality.MIN;
     private volatile float fov = 45;
-    private volatile String cameraState = "Ожидание запуска", tracking = "Ожидание ARCore", cameraId = "—";
+    private volatile String cameraState = "Waiting to start", tracking = "Waiting for ARCore", cameraId = "—";
     private volatile long lastDof;
     private volatile int zones, matched, received;
     private volatile int minMm, maxMm;
@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
     private final ScanMap map = new ScanMap();
     private final PoseGate gate = new PoseGate();
     private volatile boolean overlaySafe;
-    private volatile String poseQuality = "Стабилизация";
+    private volatile String poseQuality = "Stabilizing";
     private volatile boolean afSwitching;
     private volatile boolean warmupStarted;
     private volatile int autoRetries;
@@ -122,7 +122,7 @@ public final class MainActivity extends Activity {
     private volatile MeshData photoAttempt;
     private long lastPhotoTry;
     private volatile int photoCpu, photoGpu, photoMiss;
-    private volatile String photoState = "Нет кадров";
+    private volatile String photoState = "No frames";
     private Button afButton;
     private volatile boolean fastScan = true;
     private final AtomicBoolean photoBusy = new AtomicBoolean();
@@ -152,15 +152,15 @@ public final class MainActivity extends Activity {
             this.rapid = fastScan;
             correction = s.bias;
             if(s.surfaceAtlas!=null){
-                if(finalQuality)progress.accept(8,"Построение сетки поверхностей");
+                if(finalQuality)progress.accept(8,"Building surface mesh");
                 SurfaceAtlas.Mesh built=SurfaceAtlas.mesh(s.surfaceAtlas,finalQuality);
                 if(finalQuality){
-                    if(built.data.length==0)throw new IllegalStateException("Нет подтверждённых участков");
-                    progress.accept(30,"Соединение границ");
+                    if(built.data.length==0)throw new IllegalStateException("No confirmed surface regions");
+                    progress.accept(30,"Stitching boundaries");
                     // Local stitching, no global volumetric thickening or
                     // largest-component selection: separate objects survive.
                     float[] joined=MeshUnify.repairSurface(built.data);
-                    progress.accept(56,"Лёгкое сглаживание");
+                    progress.accept(56,"Light smoothing");
                     data=SurfaceAtlas.polish(joined);
                 }else data=built.data;
                 baseData=data;referenceMesh=data;referencePoints=s.xyz;referenceNormals=s.normals;
@@ -169,35 +169,35 @@ public final class MainActivity extends Activity {
                 count=data.length/SurfaceMesh.STRIDE;area=SurfaceMesh.area(data);
                 vertices=ByteBuffer.allocateDirect(Math.max(4,data.length*4)).order(ByteOrder.nativeOrder()).asFloatBuffer();
                 vertices.put(data).flip();coverageValues=coverageArray==null?null:buffer(coverageArray);
-                if(finalQuality)progress.accept(72,"Геометрия готова");
+                if(finalQuality)progress.accept(72,"Geometry ready");
                 return;
             }
             if(finalQuality){
-                progress.accept(5,"Подготовка измерений");
+                progress.accept(5,"Preparing measurements");
                 float[] raw=SurfaceMesh.build(s.xyz,s.normals,SurfaceMesh.STEP);
                 if(previous!=null&&previous.scan==scan&&previous.baseData.length>0){
                     if(raw.length==0||SurfaceMesh.area(raw)<SurfaceMesh.area(previous.baseData)*.70)raw=previous.baseData;
                     else raw=StableMesh.preserve(raw,previous.baseData,previous.baseCoverage).mesh;
                 }
-                if(raw.length==0)throw new IllegalStateException("Недостаточно измерений для построения модели");
-                progress.accept(12,"Сглаживание и заполнение отверстий");
+                if(raw.length==0)throw new IllegalStateException("Not enough measurements to build a model");
+                progress.accept(12,"Smoothing and filling holes");
                 raw=PlaneMap.constrain(MeshPolish.smooth(MeshUnify.repair(StableMesh.removeOverlap(raw)),10),s.planes);
                 raw=HoleFill.fillInterior(raw);
                 if(assist!=null){
-                    progress.accept(23,"Уточнение глубины нейросетью");
+                    progress.accept(23,"Refining depth with neural network");
                     raw=PlaneMap.constrain(assist.apply(raw),s.planes);
                 }
                 int retopoStart=assist==null?32:52;
-                progress.accept(retopoStart,"Объёмная ретопология");
+                progress.accept(retopoStart,"Volumetric retopology");
                 raw=EdgeRefinement.clip(raw,null,s.planes).mesh;
-                data=FinalRetopology.build(raw,value->progress.accept(retopoStart+value*(70-retopoStart)/100,"Объёмная ретопология"));
-                if(data.length==0)throw new IllegalStateException("Не удалось построить поверхность");
+                data=FinalRetopology.build(raw,value->progress.accept(retopoStart+value*(70-retopoStart)/100,"Volumetric retopology"));
+                if(data.length==0)throw new IllegalStateException("Could not build surface");
                 baseData=data;referenceMesh=data;referencePoints=s.xyz;referenceNormals=s.normals;
                 baseCoverage=new float[data.length/4];coverageArray=null;coverageValues=null;
                 count=data.length/SurfaceMesh.STRIDE;area=SurfaceMesh.area(data);
                 vertices=ByteBuffer.allocateDirect(Math.max(4,data.length*4)).order(ByteOrder.nativeOrder()).asFloatBuffer();
                 vertices.put(data).flip();
-                progress.accept(72,"Геометрия готова");
+                progress.accept(72,"Geometry ready");
                 return;
             }
             boolean refine=previous!=null && previous.scan==scan && !previous.finalQuality
@@ -318,7 +318,7 @@ public final class MainActivity extends Activity {
                     }
                     catch (RuntimeException e) {
                         Log.e(TAG, "Mesh rebuild; retaining previous surface", e);
-                        if(highQuality&&scanId==id){processingFailed=true;processingStage="Ошибка обработки геометрии: "+e.getMessage();}
+                        if(highQuality&&scanId==id){processingFailed=true;processingStage="Geometry processing error: "+e.getMessage();}
                     }
                     finally {
                         if (scanId == id && builtFrames >= 0) {
@@ -338,23 +338,23 @@ public final class MainActivity extends Activity {
                 meshWorker.execute(() -> {
                     try {
                         if (!images.isEmpty()) {
-                            progress(id,74,"Подготовка текстур");
-                            old.photo=PhotoMesh.bake(old.data,images,value->progress(id,74+value*25/100,"Наложение текстур"));
-                            photoState="Текстура: "+old.photo.textured+"/"+old.photo.faces+" • по фото: "+old.photo.observed;
+                            progress(id,74,"Preparing textures");
+                            old.photo=PhotoMesh.bake(old.data,images,value->progress(id,74+value*25/100,"Applying textures"));
+                            photoState="Texture: "+old.photo.textured+"/"+old.photo.faces+" • photo-backed: "+old.photo.observed;
                             Log.i(TAG, photoState);
                         }
                         else {
-                            photoState = "Нет сохранённых RGB-кадров";
+                            photoState = "No RGB frames saved";
                             Log.w(TAG, photoState);
                         }
                     }
                     catch (RuntimeException e) {
-                        photoState = "Ошибка построения текстуры";
+                        photoState = "Texture generation failed";
                         Log.e(TAG, "Texture bake", e);
-                        ui.post(()->{if(scanId==id&&resumed)Toast.makeText(MainActivity.this,"Текстура не построена. Геометрию можно сохранить.",Toast.LENGTH_LONG).show();});
+                        ui.post(()->{if(scanId==id&&resumed)Toast.makeText(MainActivity.this,"Texture generation failed. You can still save the geometry.",Toast.LENGTH_LONG).show();});
                     }
                     finally {
-                        progress(id,100,"Модель готова");
+                        progress(id,100,"Model ready");
                         photoBusy.set(false);
                     }
                 }
@@ -363,7 +363,7 @@ public final class MainActivity extends Activity {
             if (neuralLabel != null) neuralLabel.setText(neuralState);
             if (start != null) {
                 start.setVisibility(scanComplete ? View.GONE: View.VISIBLE);
-                start.setText(scanning ? "Завершить сканирование": "Начать сканирование");
+                start.setText(scanning ? "Finish scanning": "Start scanning");
             }
             if (qualityLegend != null) qualityLegend.setVisibility(scanning ? View.VISIBLE: View.GONE);
             if (afButton != null) {
@@ -462,7 +462,7 @@ public final class MainActivity extends Activity {
         LinearLayout actions = new LinearLayout(this);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         // только легенда качества: счётчики и лишние кнопки здесь ни к чему.
-        qualityLegend = label("●   ●   ●   ●   ●    5 проверенных наблюдений", 11, 0xffdddddd);
+        qualityLegend = label("●   ●   ●   ●   ●    5 verified observations", 11, 0xffdddddd);
         android.text.SpannableString dots = new android.text.SpannableString(qualityLegend.getText());
         int[] colors = {
             0xfff04437, 0xffff8c26, 0xffffca22, 0xffa4dc35, 0xff29df62
@@ -487,21 +487,21 @@ public final class MainActivity extends Activity {
         processingPanel=new LinearLayout(this);
         processingPanel.setOrientation(LinearLayout.VERTICAL);
         processingPanel.setPadding(dp(6),dp(8),dp(6),dp(8));
-        processingLabel=label("Обработка модели",13,0xffeeeeee);processingLabel.setGravity(Gravity.CENTER);
+        processingLabel=label("Processing model",13,0xffeeeeee);processingLabel.setGravity(Gravity.CENTER);
         processingPanel.addView(processingLabel,new LinearLayout.LayoutParams(-1,-2));
         processingBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         processingBar.setMax(100);processingPanel.addView(processingBar,new LinearLayout.LayoutParams(-1,dp(8)));
         processingPanel.setVisibility(View.GONE);footer.addView(processingPanel,new LinearLayout.LayoutParams(-1,-2));
         footer.addView(actions, new LinearLayout.LayoutParams(- 1, - 2));
-        start = button(actions, "Начать сканирование",() -> {
+        start = button(actions, "Start scanning",() -> {
             if (scanning) requestFinishScan();
             else beginScan();
         }
         );
         afButton = button(actions, "AF",() -> retryAf(false));
-        viewButton = button(actions, "Просмотр",() -> setReview(true));
+        viewButton = button(actions, "View",() -> setReview(true));
         viewButton.setVisibility(View.GONE);
-        export = button(actions, "Сохранить модель",() -> save());
+        export = button(actions, "Save model",() -> save());
         export.setVisibility(View.GONE);
         export.setEnabled(false);
         if (!permitted()) requestPermissions(new String[] {
@@ -512,20 +512,20 @@ public final class MainActivity extends Activity {
         if (id != scanId || Thread.currentThread().isInterrupted()) return mesh;
         ArrayList<PhotoMesh.Frame> images = photos.snapshot();
         if (mesh.length == 0 || images.size() < 3) {
-            neuralState = "Нейросеть: недостаточно данных, сохранён LiDAR";
+            neuralState = "Neural network: not enough data; using LiDAR";
             return mesh;
         }
         try {
             NeuralDepthAssist.Result result = NeuralDepthAssist.refine(getApplicationContext(), mesh, snap.xyz, snap.coverage,
                 images, (done, total) -> {
-                    if (id == scanId) {neuralState="Нейросеть: "+(100*done/Math.max(1,total))+"%";progress(id,23+28*done/Math.max(1,total),"Уточнение глубины нейросетью");}
+                    if (id == scanId) {neuralState="Neural network: "+(100*done/Math.max(1,total))+"%";progress(id,23+28*done/Math.max(1,total),"Refining depth with neural network");}
                 });
             if (id != scanId || Thread.currentThread().isInterrupted()) return mesh;
-            neuralState="ИИ: карты "+result.calibrated+"/"+result.views+" • вершины "+result.changed+" • край "+result.contour+" • новые грани "+result.added;
+            neuralState="AI: maps "+result.calibrated+"/"+result.views+" • vertices "+result.changed+" • edges "+result.contour+" • added faces "+result.added;
             return result.mesh;
         } catch (Exception | LinkageError e) {
             Log.w(TAG, "Neural assistance unavailable; retaining LiDAR mesh", e);
-            if (id == scanId) neuralState = "Нейросеть недоступна, сохранён LiDAR";
+            if (id == scanId) neuralState = "Neural network unavailable; using LiDAR";
             return mesh;
         }
     }
@@ -577,7 +577,7 @@ public final class MainActivity extends Activity {
     private void beginScan() {
         if (!arRunning || afSwitching || !tracking.equals("TRACKING") || lastDof == 0 || SystemClock.elapsedRealtime()
             - lastDof > 1500) {
-            Toast.makeText(this, "Дождись TRACKING и свежих DOF", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Wait for TRACKING and fresh ToF readings", Toast.LENGTH_SHORT).show();
             return;
         }
         synchronized (pairing) {
@@ -592,14 +592,14 @@ public final class MainActivity extends Activity {
             lastMeshBuild = 0;
             lastPhotoTry = 0;
             photoCpu = photoGpu = photoMiss = 0;
-            photoState = "Нет кадров";
-            neuralState = "Нейросеть: после завершения скана";
+            photoState = "No frames";
+            neuralState = "Neural network: runs after scanning";
             showPhotos = true;
             photos.clear();
             map.clear();
             gate.reset();
             overlaySafe = false;
-            poseQuality = "Стабилизация";
+            poseQuality = "Stabilizing";
             depths.clear();
             poses.clear();
             lastIntegrated = 0;
@@ -630,7 +630,7 @@ public final class MainActivity extends Activity {
         }
         if (was) {
             scanComplete = true;
-            processingPercent=0;processingFailed=false;processingStage="Подготовка модели";
+            processingPercent=0;processingFailed=false;processingStage="Preparing model";
             setReview(true);
             processingPanel.setVisibility(View.VISIBLE);processingBar.setProgress(0);processingLabel.setText(processingStage);
             start.setVisibility(View.GONE);afButton.setVisibility(View.GONE);qualityLegend.setVisibility(View.GONE);
@@ -648,7 +648,7 @@ public final class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) {
         super.onRequestPermissionsResult(r, p, g);
         if (r == 7 && permitted() && resumed) setup();
-        else cameraState = "Нет разрешения на камеру";
+        else cameraState = "Camera permission not granted";
     }
     private void setup() {
         if (!resumed || glResumed) return;
@@ -657,7 +657,7 @@ public final class MainActivity extends Activity {
                 ArCoreApk.InstallStatus st = ArCoreApk.getInstance().requestInstall(this, !installRequested);
                 if (st == ArCoreApk.InstallStatus.INSTALL_REQUESTED) {
                     installRequested = true;
-                    cameraState = "Установка Google Play Services for AR";
+                    cameraState = "Installing Google Play Services for AR";
                     return;
                 }
                 ar = new Session(this, EnumSet.of(Session.Feature.SHARED_CAMERA));
@@ -714,7 +714,7 @@ public final class MainActivity extends Activity {
         try {
             Session a = ar;
             a.setCameraTextureName(tex);
-            cameraState = "Открытие камеры " + cameraId;
+            cameraState = "Opening camera " + cameraId;
             CameraManager cm = getSystemService(CameraManager.class);
             CameraDevice.StateCallback cb = new CameraDevice.StateCallback() {
                 public void onOpened(CameraDevice d) {
@@ -729,21 +729,21 @@ public final class MainActivity extends Activity {
                     d.close();
                     if (current(token)) {
                         arRunning = false;
-                        cameraState = "Камера отключена";
+                        cameraState = "Camera disconnected";
                     }
                 }
                 public void onError(CameraDevice d, int e) {
                     d.close();
                     if (current(token)) {
                         arRunning = false;
-                        cameraState = "Ошибка камеры " + e;
+                        cameraState = "Camera error " + e;
                     }
                 }
             };
             cm.openCamera(cameraId, shared.createARDeviceStateCallback(cb, worker), worker);
         }
         catch (Exception e) {
-            failure("Открытие камеры", e);
+            failure("Opening camera", e);
         }
     }
     private void configure(CameraDevice d, int token) {
@@ -815,13 +815,13 @@ public final class MainActivity extends Activity {
                         s.setRepeatingRequest(b.build(), callback(token), worker);
                     }
                     catch (Exception e) {
-                        failure("Запуск камеры", e);
+                        failure("Starting camera", e);
                     }
                 }
                 public void onActive(CameraCaptureSession s) {
                     if (!current(token) || arRunning || warmupStarted || afSwitching) return;
                     warmupStarted = true;
-                    cameraState = "Прогрев AF фото → видео";
+                    cameraState = "Warming up photo-to-video AF";
                     worker.postDelayed(() -> {
                         if (!current(token) || capture != s) return;
                         try {
@@ -831,7 +831,7 @@ public final class MainActivity extends Activity {
                             worker.postDelayed(() -> resumeAr(token), 500);
                         }
                         catch (Exception e) {
-                            failure("Прогрев AF", e);
+                            failure("AF warm-up", e);
                             resumeAr(token);
                         }
                     }, 350);
@@ -841,17 +841,17 @@ public final class MainActivity extends Activity {
                     if (current(token)) {
                         if (extraEnabled) {
                             extraEnabled = false;
-                            cameraState = "YUV отклонён, повтор без YUV";
+                            cameraState = "YUV rejected; retrying without YUV";
                             configure(d, token);
                         }
-                        else if (!fallback30(token)) cameraState = "HAL отклонил совместную сессию";
+                        else if (!fallback30(token)) cameraState = "HAL rejected the shared camera session";
                     }
                 }
             };
             d.createCaptureSession(surfaces, shared.createARSessionStateCallback(cb, worker), worker);
         }
         catch (Exception e) {
-            failure("Конфигурация камеры", e);
+            failure("Configuring camera", e);
         }
     }
     private void resumeAr(int token) {
@@ -863,11 +863,11 @@ public final class MainActivity extends Activity {
             arRunning = true;
             afSwitching = false;
             cameraStarted = SystemClock.elapsedRealtime();
-            cameraState = "Камера " + cameraId + " • ARCore/DOF • AF " + (pictureAf ? "фото": "видео");
+            cameraState = "Camera " + cameraId + " • ARCore/ToF • AF " + (pictureAf ? "photo": "video");
         }
         catch (Exception e) {
             afSwitching = false;
-            if (!fallback30(token)) failure("Запуск ARCore", e);
+            if (!fallback30(token)) failure("Starting ARCore", e);
         }
     }
     // частоту кадров меняем до скана, не перезапуская сессию под готовой картой.
@@ -876,7 +876,7 @@ public final class MainActivity extends Activity {
         fpsFallback = true;
         arRunning = false;
         afSwitching = true;
-        cameraState = "Повтор с камерой 30 FPS";
+        cameraState = "Retrying with a 30 FPS camera";
         gl.queueEvent(() -> {
             if (!current(token)) return;
             try {
@@ -886,7 +886,7 @@ public final class MainActivity extends Activity {
                 }
             }
             catch (Exception e) {
-                failure("Пауза 30 FPS", e);
+                failure("Pausing 30 FPS camera", e);
                 afSwitching = false;
                 return;
             }
@@ -935,7 +935,7 @@ public final class MainActivity extends Activity {
                 }
                 catch (Exception e) {
                     afSwitching = false;
-                    failure("Конфигурация 30 FPS", e);
+                    failure("Configuring 30 FPS camera", e);
                 }
             }
             );
@@ -947,9 +947,9 @@ public final class MainActivity extends Activity {
         if (!arRunning || afSwitching || scanning) return;
         afSwitching = true;
         int token = generation;
-        cameraState = "Перезапуск AF (ARCore на паузе)";
+        cameraState = "Restarting AF (ARCore paused)";
         arRunning = false;
-        tracking = "Пауза AF";
+        tracking = "AF paused";
         gl.queueEvent(() -> {
             if (!current(token)) return;
             try {
@@ -960,7 +960,7 @@ public final class MainActivity extends Activity {
             }
             catch (Exception e) {
                 afSwitching = false;
-                failure("Пауза AF", e);
+                failure("Pausing AF", e);
                 return;
             }
             worker.post(() -> {
@@ -977,7 +977,7 @@ public final class MainActivity extends Activity {
                     worker.postDelayed(() -> resumeAr(token), 650);
                 }
                 catch (Exception e) {
-                    failure("Перезапуск AF", e);
+                    failure("Restarting AF", e);
                     resumeAr(token);
                 }
             }
@@ -1210,7 +1210,7 @@ public final class MainActivity extends Activity {
             if (anchor.getTrackingState() != TrackingState.TRACKING) {
                 overlaySafe = false;
                 lastPoseCheck = 0;
-                tracking = "Ожидание якоря";
+                tracking = "Waiting for anchor";
                 gate.loss();
                 poseEpoch++;
                 stableSince = 0;
@@ -1285,7 +1285,7 @@ public final class MainActivity extends Activity {
         }
         if (rgb == null) {
             photoMiss++;
-            photoState = "Не удалось получить RGB";
+            photoState = "Could not capture RGB";
             return;
         }
         synchronized (pairing) {
@@ -1573,7 +1573,7 @@ public final class MainActivity extends Activity {
                     int uploadError = GLES20.glGetError();
                     if (uploadError != GLES20.GL_NO_ERROR) {
                         failedPhoto = photo;
-                        photoState = "Ошибка загрузки текстуры GL: " + uploadError;
+                        photoState = "GL texture upload error: " + uploadError;
                         Log.e(TAG, photoState);
                         GLES20.glUniform1f(mtextured, 0);
                         GLES20.glDisableVertexAttribArray(mt);
@@ -1680,14 +1680,14 @@ public final class MainActivity extends Activity {
                 lastResultTs = 0;
                 rawTimestamp = 0;
                 poseTimestamp = 0;
-                tracking = "Ожидание ARCore";
+                tracking = "Waiting for ARCore";
                 latestDepth = null;
                 previous = null;
                 lastDof = 0;
                 metadataHz = changeHz = 0;
                 lastArFrame = 0;
                 openQueued = false;
-                cameraState = "Пауза";
+                cameraState = "Paused";
                 done.countDown();
             }
         }
@@ -1777,14 +1777,14 @@ public final class MainActivity extends Activity {
     private void save() {
         if (scanning || !scanComplete) return;
         if (processingFailed||processingPercent<100||photoBusy.get() || meshBusy.get()) {
-            Toast.makeText(this, "Модель обрабатывается", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Model is processing", Toast.LENGTH_SHORT).show();
             return;
         }
         ScanMap.Snapshot snap = map.snapshot();
         MeshData m = meshData;
         if (m == null || m.scan != scanId || !m.finalQuality || attemptedScan != scanId || attemptedFrames != snap.frames
             || m.count == 0 || photoAttempt != m) {
-            Toast.makeText(this, "Модель ещё не готова", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Model is not ready yet", Toast.LENGTH_SHORT).show();
             return;
         }
         long id = System.currentTimeMillis();
@@ -1800,11 +1800,11 @@ public final class MainActivity extends Activity {
                     output(name + ".obj", "text/plain", w -> PhotoMesh.obj(w, m.data, photo, name + ".mtl"));
                 }
                 else output(name + ".obj", "text/plain", w -> MeshExport.obj(w, m.data));
-                ui.post(() -> Toast.makeText(this, color ? "PLY и текстурированный OBJ сохранены в Загрузки":
-                    "PLY и OBJ сохранены в Загрузки", Toast.LENGTH_LONG).show());
+                ui.post(() -> Toast.makeText(this, color ? "PLY and textured OBJ saved to Downloads":
+                    "PLY and OBJ saved to Downloads", Toast.LENGTH_LONG).show());
             }
             catch (Exception e) {
-                ui.post(() -> Toast.makeText(this, "Экспорт: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                ui.post(() -> Toast.makeText(this, "Export: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }
         }, "export").start();
     }

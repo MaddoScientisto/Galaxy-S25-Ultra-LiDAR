@@ -201,17 +201,17 @@ final class DepthQuality {
         }
         synchronized String hint(Result r) {
             int t = target();
-            if (r.center == 0) return"Наведи центр на объект";
-            if (r.center <MIN || r.center < t - 65) return"Отодвинь телефон • цель " + t + " мм";
-            if (r.center > t + 65) return"Приблизь телефон • цель " + t + " мм";
-            if (r.valid < 16) return"Мало надёжных зон • измени угол / добавь текстуру";
-            if (seen[bin(r.center)]< 5) return"Удерживай телефон • оцениваю качество";
-            return"Дистанция подходит • проход 5–9 см/с";
+            if (r.center == 0) return"Aim the center at the object";
+            if (r.center <MIN || r.center < t - 65) return"Move farther away • target " + t + " mm";
+            if (r.center > t + 65) return"Move closer • target " + t + " mm";
+            if (r.valid < 16) return"Too few reliable zones • change angle / add texture";
+            if (seen[bin(r.center)]< 5) return"Hold steady • assessing quality";
+            return"Distance is good • move at 5–9 cm/s";
         }
         synchronized String summary() {
             int b = bin(target());
-            return"Цель " + target() + " мм • " + (seen[b] >= 5 ? "качество " + Math.round(quality[b] * 100) + "%":
-                "сравнение 40/60 см");
+            return"Target " + target() + " mm • " + (seen[b] >= 5 ? "quality " + Math.round(quality[b] * 100) + "%":
+                "comparing 40/60 cm");
         }
     }
 }

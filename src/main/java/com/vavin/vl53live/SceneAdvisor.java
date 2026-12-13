@@ -92,8 +92,8 @@ final class SceneAdvisor implements AutoCloseable {
                     label = best;
                     String s = best.toLowerCase(Locale.ROOT);
                     guidance = s.contains("table") || s.contains("desk") || s.contains("furniture") ?
-                        "ИИ: сканируй поверхность параллельными проходами": s.contains("person") || s.contains("animal")
-                        || s.contains("cat") || s.contains("dog") ? "ИИ: объект должен оставаться неподвижным": "";
+                        "AI: scan the surface in parallel passes": s.contains("person") || s.contains("animal")
+                        || s.contains("cat") || s.contains("dog") ? "AI: keep the object still": "";
                 }
             }
             ).addOnCompleteListener(t -> {
@@ -114,13 +114,13 @@ final class SceneAdvisor implements AutoCloseable {
         return visualTime > 0 && SystemClock.elapsedRealtime() - visualTime < 800 && texture < 3.0f;
     }
     String hint() {
-        if (dark()) return"Недостаточно света для трекинга";
-        if (lowTexture()) return"Мало деталей для трекинга • добавь фактурный ориентир";
+        if (dark()) return"Not enough light for tracking";
+        if (lowTexture()) return"Not enough visual detail for tracking • add a textured feature";
         return guidance;
     }
     String summary() {
-        return"ИИ локально: " + (model == null ? "недоступен": label.isEmpty() ? "анализ": label) + String.format(Locale.US,
-            " • свет %.0f • фактура %.1f", light, texture);
+        return"On-device AI: " + (model == null ? "unavailable": label.isEmpty() ? "analyzing": label) + String.format(Locale.US,
+            " • lighting %.0f • texture %.1f", light, texture);
     }
     public void close() {
         closed = true;

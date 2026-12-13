@@ -12,8 +12,8 @@ final class CalibrationSettings {
     private static final String STORE="tof_extrinsics";
     private static final String[] KEYS={"x","y","z","rx","ry","rz"};
     private static final String[] LABELS={
-        "X, мм (+ вправо)","Y, мм (+ вверх)","Z, мм (+ к экрану)",
-        "Поворот ToF вокруг X, °","Поворот ToF вокруг Y, °","Поворот ToF вокруг Z, °"
+        "X, mm (+ right)","Y, mm (+ up)","Z, mm (+ toward screen)",
+        "ToF rotation around X, °","ToF rotation around Y, °","ToF rotation around Z, °"
     };
     static float[] load(Context c) {
         SharedPreferences p=c.getSharedPreferences(STORE,Context.MODE_PRIVATE);
@@ -35,7 +35,7 @@ final class CalibrationSettings {
         int pad=Math.round(20*a.getResources().getDisplayMetrics().density);
         form.setPadding(pad,pad/2,pad,pad/2);
         TextView hint=new TextView(a);
-        hint.setText("Положение основной RGB-камеры относительно центра ToF. Смотри на экран телефона, верх телефона сверху. X вправо, Y вверх, Z к экрану. Для S25 Ultra камера правее и ниже ToF. Углы задают поворот системы ToF в систему RGB.");
+        hint.setText("Position of the main RGB camera relative to the ToF center. Face the phone screen with the top of the phone pointing up. X points right, Y up, and Z toward the screen. On the S25 Ultra, the camera is to the right of and below the ToF sensor. The angles define the rotation from the ToF coordinate system to the RGB camera coordinate system.");
         form.addView(hint);
         EditText[] fields=new EditText[6];
         float[] values=load(a);
@@ -48,9 +48,9 @@ final class CalibrationSettings {
             fields[i]=field;form.addView(field);
         }
         ScrollView scroll=new ScrollView(a);scroll.addView(form);
-        AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Смещение камеры относительно сенсора")
-            .setView(scroll).setNegativeButton("Отмена",null)
-            .setNeutralButton("S25 Ultra",null).setPositiveButton("Сохранить",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Camera-to-sensor offset")
+            .setView(scroll).setNegativeButton("Cancel",null)
+            .setNeutralButton("S25 Ultra",null).setPositiveButton("Save",null).create();
         dialog.setOnShowListener(v->{
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(w->{
                 for(int i=0;i<fields.length;i++) fields[i].setText(String.format(Locale.US,"%.2f",SensorExtrinsics.S25[i]));
@@ -62,7 +62,7 @@ final class CalibrationSettings {
                         entered[i]=Float.parseFloat(fields[i].getText().toString().trim().replace(',','.'));
                         if(!Float.isFinite(entered[i])||Math.abs(entered[i])>(i<3?100:45)) throw new NumberFormatException();
                     } catch(NumberFormatException e) {
-                        fields[i].setError(i<3?"От -100 до +100 мм":"От -45 до +45°");return;
+                        fields[i].setError(i<3?"Enter a value from -100 to +100 mm":"Enter a value from -45 to +45°");return;
                     }
                 }
                 save(a,entered);dialog.dismiss();

@@ -7,13 +7,13 @@ final class PoseGate {
     private float[] previousT, previousQ, goodT, goodQ;
     private int stable;
     private boolean lost, blocked, safe;
-    String reason = "Стабилизация";
+    String reason = "Stabilizing";
     void reset() {
         previousTs = 0;
         previousT = previousQ = goodT = goodQ = null;
         stable = 0;
         lost = blocked = safe = false;
-        reason = "Стабилизация";
+        reason = "Stabilizing";
     }
     void loss() {
         previousTs = 0;
@@ -21,7 +21,7 @@ final class PoseGate {
         stable = 0;
         lost = true;
         safe = false;
-        reason = "Потеря трекинга";
+        reason = "Tracking lost";
     }
     boolean safeForRender() {
         return safe && !lost && !blocked;
@@ -48,7 +48,7 @@ final class PoseGate {
             previousT = t.clone();
             previousQ = q.clone();
             previousTs = ts;
-            reason = "Стабилизация позы";
+            reason = "Stabilizing pose";
             return false;
         }
         double dt = (ts - previousTs) * 1e-9;
@@ -59,23 +59,23 @@ final class PoseGate {
         if (dt <= 0 || dt > .35 || d > .045 || a > 12 || (Float.isFinite(imuAngle) && Math.abs(a - imuAngle) > 4.5f)) {
             stable = 0;
             lost = true;
-            reason = "Скачок позы / рассогласование IMU";
+            reason = "Pose jump / IMU mismatch";
             return false;
         }
         if (d / dt > .18 || a / dt > 42) {
             stable = 0;
             safe = !lost && !blocked;
-            reason = "Двигай медленнее";
+            reason = "Move more slowly";
             return false;
         }
         if (++stable < 4) {
             safe = !lost && !blocked;
-            reason = "Стабилизация позы";
+            reason = "Stabilizing pose";
             return false;
         }
         if ((lost || blocked) && goodT != null && (ScanMap.distance(t, goodT) > .065 || angle(q, goodQ) > 18)) {
             blocked = true;
-            reason = "Вернись к последней надёжной позе";
+            reason = "Return to the last reliable pose";
             return false;
         }
         lost = blocked = false;
